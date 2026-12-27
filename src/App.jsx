@@ -57,6 +57,21 @@ function calculateStats(currentBuild) {
   );
 }
 
+class SceneBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="absolute inset-0 z-10 grid place-content-center gap-3 bg-slate-950 p-6 text-center" role="alert">
+        <strong className="text-cyan-100">3D 画面加载失败</strong>
+        <p className="max-w-sm text-sm text-slate-300">请使用支持 WebGL 2 的浏览器，检查图形加速是否开启。模块搭建和数据计算仍可使用。</p>
+        <button className="tech-pill mx-auto" onClick={() => this.setState({ failed: false })}>重新加载场景</button>
+      </div>
+    );
+  }
+}
+
 export default function App() {
   const [currentBuild, setCurrentBuild] = useState([]);
   const [world, setWorld] = useState(defaultWorld);
@@ -97,8 +112,8 @@ export default function App() {
     <main className="tech-shell min-h-screen bg-slate-950 text-slate-100">
       <div className="absolute inset-0 -z-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(217,70,239,0.14),transparent_32%)]" />
       <div className="tech-scanline pointer-events-none fixed inset-0 z-20" />
-      <section className="relative z-10 flex min-h-screen flex-col gap-4 p-4 xl:grid xl:grid-cols-[320px_minmax(0,1fr)_340px]">
-        <header className="tech-commandbar xl:col-span-3">
+      <section className="city-layout relative z-10 gap-4 p-4">
+        <header className="tech-commandbar">
           <div className="flex min-w-0 items-center gap-3">
             <span className="tech-brand-mark">CF</span>
             <div className="min-w-0">
@@ -107,20 +122,20 @@ export default function App() {
             </div>
           </div>
           <div className="hidden items-center gap-2 text-xs text-slate-300 md:flex">
-            <span className="tech-pill">WEBGL ONLINE</span>
+            <span className="tech-pill">CITY FORGE</span>
             <span className="tech-pill">WEATHER {world.weather.toUpperCase()}</span>
             <span className="tech-pill">MODULES {currentBuild.length}</span>
           </div>
         </header>
 
-        <aside className="tech-panel rounded-lg border border-cyan-300/20 bg-slate-900/80 p-4 shadow-neon backdrop-blur">
+        <aside className="tech-panel module-bank rounded-lg border border-cyan-300/20 bg-slate-900/80 p-4 shadow-neon backdrop-blur">
           <div className="mb-5">
             <p className="text-xs uppercase tracking-[0.24em] text-cyan-200/70">Module Bank</p>
             <h1 className="mt-2 text-xl font-semibold text-white">未来城市自由建造系统</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-400">点击模块，把建筑部件堆进中间的未来城市沙盘。</p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">点击模块，在沙盘中心逐层搭建。</p>
           </div>
 
-          <div className="max-h-[calc(100vh-170px)] space-y-3 overflow-y-auto pr-1">
+          <div className="module-list grid gap-3 pr-1">
             {availableModules.map((module) => (
               <button
                 key={module.id}
@@ -144,7 +159,7 @@ export default function App() {
           </div>
         </aside>
 
-        <section className="tech-panel flex min-h-[680px] flex-col rounded-lg border border-cyan-300/20 bg-slate-950/70 p-4 shadow-neon backdrop-blur">
+        <section className="tech-panel city-stage flex flex-col rounded-lg border border-cyan-300/20 bg-slate-950/70 p-4 shadow-neon backdrop-blur">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-300/10 pb-4">
             <div>
               <p className="text-xs uppercase tracking-[0.24em] text-cyan-200/70">Open World Preview</p>
@@ -160,6 +175,7 @@ export default function App() {
           </div>
 
           <div className="tech-viewport relative flex flex-1 overflow-hidden rounded-lg border border-cyan-300/20 bg-slate-950">
+            <SceneBoundary>
             <Canvas camera={{ position: [8.4, 6.2, 10.2], fov: world.cameraMode === 'cinematic' ? 36 : 48 }} shadows>
               <color attach="background" args={[weather.background]} />
               <fog attach="fog" args={[weather.fogColor, weather.fogNear, weather.fogFar]} />
@@ -181,9 +197,11 @@ export default function App() {
                 maxPolarAngle={Math.PI / 2.02}
               />
             </Canvas>
+            </SceneBoundary>
 
             <div className="pointer-events-none absolute left-4 top-4 rounded-md border border-cyan-300/20 bg-slate-950/70 px-3 py-2 text-xs text-cyan-100 backdrop-blur">
-              左键旋转 · 右键平移 · 滚轮缩放
+              <span className="hidden lg:inline">左键旋转 · 右键平移 · 滚轮缩放</span>
+              <span className="lg:hidden">拖动旋转 · 双指缩放</span>
             </div>
             <HudOverlay world={world} stats={stats} buildPosition={buildPosition} moduleCount={currentBuild.length} />
             <div className="pointer-events-none absolute bottom-4 left-4 rounded-md border border-fuchsia-300/20 bg-slate-950/70 px-3 py-2 text-xs text-fuchsia-100 backdrop-blur">
@@ -203,7 +221,7 @@ export default function App() {
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="city-stats grid grid-cols-2 gap-2">
             <StatCard label="总造价" value={stats.cost} suffix="M" tone="cyan" />
             <StatCard label="总能耗" value={stats.energy} suffix="MW" tone={stats.energy < 0 ? 'green' : 'amber'} />
             <StatCard label="生态值" value={stats.eco} suffix="pts" tone="green" />
@@ -282,7 +300,7 @@ function HudOverlay({ world, stats, buildPosition, moduleCount }) {
       <div className="hud-corner bottom-4 right-4 rotate-180" />
       <div className="hud-corner bottom-4 left-4 -rotate-90" />
 
-      <div className="absolute right-4 top-4 w-56 rounded-md border border-cyan-300/25 bg-slate-950/65 p-3 text-xs text-cyan-100 backdrop-blur">
+      <div className="city-readout absolute right-4 top-4 w-56 rounded-md border border-cyan-300/25 bg-slate-950/65 p-3 text-xs text-cyan-100 backdrop-blur">
         <div className="mb-2 flex items-center justify-between">
           <span className="tracking-[0.2em] text-cyan-200/80">CITY OS</span>
           <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,0.9)]" />
@@ -295,7 +313,7 @@ function HudOverlay({ world, stats, buildPosition, moduleCount }) {
         </div>
       </div>
 
-      <div className="absolute bottom-4 right-4 w-64 rounded-md border border-fuchsia-300/25 bg-slate-950/65 p-3 backdrop-blur">
+      <div className="signal-readout absolute bottom-4 right-4 w-64 rounded-md border border-fuchsia-300/25 bg-slate-950/65 p-3 backdrop-blur">
         <div className="mb-2 flex items-center justify-between text-xs text-fuchsia-100">
           <span className="tracking-[0.2em]">SIGNAL MATRIX</span>
           <span>{world.neon}%</span>
@@ -840,7 +858,7 @@ function BuildingScene({ modules, settings, position }) {
       {modules.length === 0 ? (
         <Html center position={[0, 1.05, 0]}>
           <div className="w-72 rounded-lg border border-dashed border-cyan-300/30 bg-slate-950/80 p-4 text-center text-sm text-slate-300 shadow-neon backdrop-blur">
-            从左侧选择模块，未来建筑会在城市中心生成。
+            选择一个模块，开始搭建第一层。
           </div>
         </Html>
       ) : (
@@ -1182,10 +1200,10 @@ function StatCard({ label, value, suffix, tone }) {
   };
 
   return (
-    <div className={`rounded-lg border p-4 transition duration-300 ${tones[tone]}`}>
+    <div className={`rounded-lg border p-2 transition duration-300 ${tones[tone]}`}>
       <p className="text-sm text-slate-300">{label}</p>
-      <div className="mt-2 flex items-end gap-2">
-        <span key={value} className="stat-number text-4xl font-black tabular-nums text-white">
+      <div className="mt-1 flex flex-wrap items-baseline gap-1">
+        <span key={value} className="stat-number text-2xl font-black tabular-nums text-white">
           {value}
         </span>
         <span className="pb-1 text-sm font-semibold opacity-80">{suffix}</span>
