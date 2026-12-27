@@ -12,6 +12,12 @@
   <b>未来城市数字孪生设计台 — 在 3D 沙盘里自由搭建模块化建筑，实时查看造价、能耗、生态值和结构强度。</b>
 </p>
 
+![City Forge Studio · 9 modules / 5 weather modes](.github/overview.svg)
+
+**搭一座能发电的塔**　从空场景依次加「空中花园」和「光伏冠层」。总能耗从 4 变成 −24 MW，再切到雨天看同一座塔。
+
+[本地启动](#快速开始) · [模块参数](#建筑模块详情) · [操作指南](#操作指南)
+
 ---
 
 ## 这是什么
@@ -48,7 +54,7 @@
 
 ```bash
 # 克隆
-git clone https://github.com/0xMulight/city-forge-studio.git
+git clone https://github.com/HeyMulight/city-forge-studio.git
 cd city-forge-studio
 
 # 安装
@@ -129,4 +135,4 @@ npm run build
 
 ## 许可
 
-MIT © 2026 [0xMulight](https://github.com/0xMulight)
+MIT © 2026 [HeyMulight](https://github.com/HeyMulight)
